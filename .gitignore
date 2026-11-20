@@ -44,3 +44,6 @@ dist/
 testdata/
 # CodeGraph index (local; rebuild with `codegraph init`)
 .codegraph/
+
+# rsk skill links (generated)
+.opencode/
