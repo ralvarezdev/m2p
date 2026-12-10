@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
@@ -75,16 +76,16 @@ func findChrome() (string, error) {
 func getPaperParams(p Paper, showFooter bool, date string) page.PrintToPDFParams {
 	dims := PaperSizes[p]
 	params := page.PrintToPDFParams{
-		PrintBackground: true,
+		PrintBackground: new(true),
 		PaperWidth:      dims.WidthInches,
 		PaperHeight:     dims.HeightInches,
-		MarginTop:       dims.MarginInches,
-		MarginBottom:    dims.MarginInches,
-		MarginLeft:      dims.MarginInches,
-		MarginRight:     dims.MarginInches,
+		MarginTop:       new(dims.MarginInches),
+		MarginBottom:    new(dims.MarginInches),
+		MarginLeft:      new(dims.MarginInches),
+		MarginRight:     new(dims.MarginInches),
 	}
 	if showFooter {
-		params.DisplayHeaderFooter = true
+		params.DisplayHeaderFooter = new(true)
 		params.HeaderTemplate = ChromeHeaderPlaceholder
 		params.FooterTemplate = buildNativeFooterTemplate(date, dims.MarginInches)
 	}
@@ -175,23 +176,15 @@ func renderWithChrome(
 	defer cancel()
 
 	var pdfData []byte
-	if err := chromedp.Run(chromCtx,
+	if err := chromedp.Do(chromCtx,
 		chromedp.Navigate(tmpURL),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			var err error
-			pdfData, _, err = page.PrintToPDF().
-				WithPrintBackground(params.PrintBackground).
-				WithPaperWidth(params.PaperWidth).
-				WithPaperHeight(params.PaperHeight).
-				WithMarginTop(params.MarginTop).
-				WithMarginBottom(params.MarginBottom).
-				WithMarginLeft(params.MarginLeft).
-				WithMarginRight(params.MarginRight).
-				WithDisplayHeaderFooter(params.DisplayHeaderFooter).
-				WithHeaderTemplate(params.HeaderTemplate).
-				WithFooterTemplate(params.FooterTemplate).
-				Do(ctx)
-			return err
+		chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+			res, err := cdp.Call(ctx, t, page.PrintToPDF, params)
+			if err != nil {
+				return err
+			}
+			pdfData = res.Data
+			return nil
 		}),
 	); err != nil {
 		return fmt.Errorf("chromedp: %w", err)
