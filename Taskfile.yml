@@ -20,8 +20,14 @@ tasks:
     cmds:
       - go test ./...
 
+  fix:check:
+    desc: Fail when go fix would modernize something
+    cmds:
+      - go fix -inline=false -diff ./...
+
   lint:
     desc: Run golangci-lint
+    deps: [fix:check]
     cmds:
       - golangci-lint run
 

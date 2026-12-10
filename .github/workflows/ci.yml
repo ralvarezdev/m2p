@@ -49,6 +49,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: go fix
+        run: go fix -inline=false -diff ./...
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v7
         with:

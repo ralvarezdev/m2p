@@ -47,6 +47,9 @@ formatters:
 
 linters:
   enable:
+    # Modernization
+    - modernize
+
     # Essential Linters
     - govet
     - staticcheck
