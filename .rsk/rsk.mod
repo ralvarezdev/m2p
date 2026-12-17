@@ -1,6 +1,6 @@
 version = 1
 tools = ["claude-code", "opencode", "antigravity"]
-pinned = ["docs-architect", "rsk-guide", "commit-author", "token-economy", "repo-tooling-architect", "adhd-mode", "comment-hygiene"]
+pinned = ["docs-architect", "rsk-guide", "commit-author", "token-economy", "repo-tooling-architect", "adhd-mode", "comment-hygiene", "test-designer"]
 
 [skills]
   adhd-mode = "*"
@@ -17,5 +17,6 @@ pinned = ["docs-architect", "rsk-guide", "commit-author", "token-economy", "repo
   logic-cleaner = "*"
   repo-tooling-architect = "*"
   rsk-guide = "*"
+  test-designer = "*"
   token-economy = "*"
   unslop = "*"
