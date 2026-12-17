@@ -18,7 +18,7 @@ tasks:
   test:
     desc: Run all tests
     cmds:
-      - go test ./... -p 2 -parallel 2
+      - go test ./... -p {{.TEST_P | default "2"}} -parallel {{.TEST_PARALLEL | default "2"}}
   fix:check:
     desc: Fail when go fix would modernize something
     cmds:
