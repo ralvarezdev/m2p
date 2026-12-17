@@ -2,7 +2,7 @@ version = 1
 
 [[skills]]
   name = "go-architect"
-  version = "1.24.0"
+  version = "1.24.2"
   source = "registry"
 
 [[skills]]
@@ -27,7 +27,7 @@ version = 1
 
 [[skills]]
   name = "docs-architect"
-  version = "1.3.1"
+  version = "1.3.2"
   source = "registry"
 
 [[skills]]
