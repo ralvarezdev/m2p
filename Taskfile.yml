@@ -5,6 +5,9 @@ vars:
   MODULE: github.com/ralvarezdev/m2p
 
 tasks:
+  scan:deps:
+    desc: Report known vulnerabilities in every lockfile, all ecosystems (OSV database)
+    cmd: osv-scanner scan source -r .
   build:
     desc: Build the m2p binary into dist/
     cmds:

@@ -17,6 +17,7 @@ code. Single-user developer tool; no test files and no LICENSE file yet.
 
 `.github/workflows/ci.yml` builds, vets, runs `go test -race ./...` on Linux, macOS
 and Windows, then lints.
+- `task scan:deps` — osv-scanner over every lockfile, all ecosystems (advisory; needs network).
 
 ## Layout
 

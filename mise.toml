@@ -2,6 +2,8 @@
 # https://mise.jdx.dev/
 
 [tools]
+# Cross-ecosystem lockfile vulnerability scan (task scan:deps).
+osv-scanner = "2.8.0"
 go = "1.27.5"
 golangci-lint = "2.15.0"
 # Task runner (go-task). Pinned so `task` resolves to go-task, not Taskwarrior.
