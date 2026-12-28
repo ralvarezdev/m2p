@@ -191,10 +191,10 @@ func (w *nativeWriter) drawTitle(title string) {
 	pw, _ := w.pdf.GetPageSize()
 	lm, _, rm, _ := w.pdf.GetMargins()
 	w.pdf.SetDrawColor(nColH1Line.r, nColH1Line.g, nColH1Line.b)
-	w.pdf.SetLineWidth(0.7)
+	w.pdf.SetLineWidth(float64(LineWidthTitle))
 	w.pdf.Line(lm, y, pw-rm, y)
 	w.pdf.SetDrawColor(0, 0, 0)
-	w.pdf.SetLineWidth(0.2)
+	w.pdf.SetLineWidth(float64(LineWidthHair))
 	w.pdf.Ln(6)
 }
 
@@ -218,10 +218,10 @@ func (w *nativeWriter) renderHeading(node *ast.Heading) {
 		w.pdf.MultiCell(0, 9, content, "", "L", false)
 		y := w.pdf.GetY()
 		w.pdf.SetDrawColor(nColH1Line.r, nColH1Line.g, nColH1Line.b)
-		w.pdf.SetLineWidth(0.6)
+		w.pdf.SetLineWidth(float64(LineWidthH2))
 		w.pdf.Line(lm, y, pw-rm, y)
 		w.pdf.SetDrawColor(0, 0, 0)
-		w.pdf.SetLineWidth(0.2)
+		w.pdf.SetLineWidth(float64(LineWidthHair))
 		w.pdf.Ln(5)
 
 	case 2:
@@ -263,7 +263,7 @@ func (w *nativeWriter) renderParagraph(node *ast.Paragraph) {
 
 	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
 	w.setColor(nColFG)
-	w.pdf.MultiCell(lineW, 5.5, textContent, "", "L", false)
+	w.pdf.MultiCell(lineW, float64(BodyLineHeight), textContent, "", "L", false)
 	w.pdf.Ln(3)
 }
 
@@ -348,21 +348,21 @@ func (w *nativeWriter) renderBlockquote(node *ast.Blockquote) {
 
 	w.pdf.SetFont("Helvetica", "I", float64(TypoCode))
 	splitLines := w.pdf.SplitLines([]byte(content), boxW-float64(CodeBlockPaddingX))
-	boxH := float64(len(splitLines))*5.5 + float64(CodeBlockPaddingY)
+	boxH := float64(len(splitLines))*float64(BodyLineHeight) + float64(CodeBlockPaddingY)
 
 	x, y := w.pdf.GetX(), w.pdf.GetY()
 	w.pdf.SetFillColor(nColQuoteBG.r, nColQuoteBG.g, nColQuoteBG.b)
 	w.pdf.Rect(x, y, boxW, boxH, "F")
 
 	w.pdf.SetDrawColor(nColQuoteBdr.r, nColQuoteBdr.g, nColQuoteBdr.b)
-	w.pdf.SetLineWidth(1.2)
+	w.pdf.SetLineWidth(float64(LineWidthQuote))
 	w.pdf.Line(x, y, x, y+boxH)
-	w.pdf.SetLineWidth(0.2)
+	w.pdf.SetLineWidth(float64(LineWidthHair))
 	w.pdf.SetDrawColor(0, 0, 0)
 
 	w.setColor(nColMuted)
 	w.pdf.SetXY(x+7, y+5)
-	w.pdf.MultiCell(boxW-12, 5.5, content, "", "L", false)
+	w.pdf.MultiCell(boxW-12, float64(BodyLineHeight), content, "", "L", false)
 
 	w.pdf.SetXY(lm, y+boxH)
 	w.pdf.Ln(4)

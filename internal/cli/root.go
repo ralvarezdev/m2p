@@ -20,12 +20,12 @@ var (
 var rootCmd = &cobra.Command{
 	Use:   "m2p",
 	Short: "Convert Markdown files to styled PDFs",
-	Long: `m2p converts Markdown files to PDF using a custom typographic style.
+	Long: fmt.Sprintf(`m2p converts Markdown files to PDF using a custom typographic style.
 
 Requires Chrome or Chromium installed for PDF rendering.
 
 Environment variables are prefixed with M2P_ (e.g. M2P_PAPER).
-Config file: ~/.config/m2p/config.toml (or --config to override).`,
+Config file: %s (or --config to override).`, ConfigFileHelp),
 	SilenceUsage:  true,
 	SilenceErrors: true,
 }
@@ -45,7 +45,7 @@ func Execute(version, commit, date string) {
 func init() {
 	cobra.OnInitialize(initConfig)
 
-	rootCmd.PersistentFlags().String("config", "", "config file path (default: ~/.config/m2p/config.toml)")
+	rootCmd.PersistentFlags().String("config", "", "config file path (default: "+ConfigFileHelp+")")
 	rootCmd.PersistentFlags().BoolP(KeyQuiet, "q", false, "suppress progress output")
 	_ = viper.BindPFlag(KeyQuiet, rootCmd.PersistentFlags().Lookup(KeyQuiet))
 

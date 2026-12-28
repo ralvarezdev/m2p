@@ -28,6 +28,9 @@ const (
 	ConfigFileType = "toml"
 )
 
+// ConfigFileHelp is the default config file path as shown in help text.
+const ConfigFileHelp = "~/.config/m2p/config.toml"
+
 // ConfigDirName is the config directory name
 const ConfigDirName = "m2p"
 

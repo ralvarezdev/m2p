@@ -82,6 +82,24 @@ const (
 	CodeBlockMarginT    CodeBlockDimension = 2   // Top margin for header
 )
 
+// LineWidth represents PDF stroke widths in points.
+type LineWidth float64
+
+const (
+	LineWidthTitle LineWidth = 0.7 // Rule under the document title
+	LineWidthH2    LineWidth = 0.6 // Rule under H2 headings
+	LineWidthQuote LineWidth = 1.2 // Blockquote left border
+	LineWidthHair  LineWidth = 0.2 // Hairline pen reset after a coloured rule
+)
+
+// LineHeight represents vertical line spacing in points.
+type LineHeight float64
+
+const (
+	// BodyLineHeight is the line height for body paragraphs and blockquotes.
+	BodyLineHeight LineHeight = 5.5
+)
+
 // HighlightColor represents RGB component values for syntax highlighting fallback.
 type HighlightColor uint8
 
