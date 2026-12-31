@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 
 	"github.com/ralvarezdev/m2p/internal/converter"
 )
@@ -38,24 +37,29 @@ Examples:
 			return fmt.Errorf("input not found: %s", input)
 		}
 
-		format, err := converter.ParseFormat(viper.GetString(KeyFormat))
+		cfg, _, err := loadSettings()
 		if err != nil {
 			return err
 		}
 
-		paper, err := converter.ParsePaper(viper.GetString(KeyPaper))
+		format, err := converter.ParseFormat(cfg.Format)
 		if err != nil {
 			return err
 		}
 
-		engine, err := converter.ParseEngine(viper.GetString(KeyEngine))
+		paper, err := converter.ParsePaper(cfg.Paper)
 		if err != nil {
 			return err
 		}
 
-		noFooter := viper.GetBool(KeyNoFooter)
+		engine, err := converter.ParseEngine(cfg.Engine)
+		if err != nil {
+			return err
+		}
 
-		pageBreakLevel, err := converter.ParsePageBreak(viper.GetString(KeyPageBreak))
+		noFooter := cfg.NoFooter
+
+		pageBreakLevel, err := converter.ParsePageBreak(cfg.PageBreak)
 		if err != nil {
 			return err
 		}
@@ -68,7 +72,7 @@ Examples:
 			return fmt.Errorf("input must be a %s file, got: %s", converter.ExtMarkdown, filepath.Ext(input))
 		}
 
-		openAfter := viper.GetBool(KeyOpen)
+		openAfter := cfg.Open
 		output, _ := cmd.Flags().GetString("output")
 		if output == "" {
 			output = converter.DefaultOutput(input, format)
@@ -153,17 +157,5 @@ func init() {
 	convertCmd.Flags().Bool(KeyNoFooter, false, "suppress the brand footer")
 	convertCmd.Flags().Bool(KeyOpen, false, "open output file after conversion")
 	convertCmd.Flags().String(KeyPageBreak, DefaultPageBreak, "insert page breaks before headings: none, h2, h3")
-
-	// Bind to viper so env vars and config file apply.
-	_ = viper.BindPFlag(KeyFormat, convertCmd.Flags().Lookup(KeyFormat))
-	_ = viper.BindPFlag(KeyPaper, convertCmd.Flags().Lookup(KeyPaper))
-	_ = viper.BindPFlag(KeyEngine, convertCmd.Flags().Lookup(KeyEngine))
-	_ = viper.BindPFlag(KeyNoFooter, convertCmd.Flags().Lookup(KeyNoFooter))
-	_ = viper.BindPFlag(KeyOpen, convertCmd.Flags().Lookup(KeyOpen))
-	_ = viper.BindPFlag(KeyPageBreak, convertCmd.Flags().Lookup(KeyPageBreak))
-
-	viper.SetDefault(KeyFormat, DefaultFormat)
-	viper.SetDefault(KeyPaper, DefaultPaper)
-	viper.SetDefault(KeyEngine, DefaultEngine)
-	viper.SetDefault(KeyPageBreak, DefaultPageBreak)
+	registerConfigFlags(convertCmd.Flags())
 }

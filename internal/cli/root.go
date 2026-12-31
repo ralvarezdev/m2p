@@ -8,7 +8,6 @@ import (
 
 	"github.com/charmbracelet/log"
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var (
@@ -43,36 +42,15 @@ func Execute(version, commit, date string) {
 }
 
 func init() {
-	cobra.OnInitialize(initConfig)
-
 	rootCmd.PersistentFlags().String("config", "", "config file path (default: "+ConfigFileHelp+")")
 	rootCmd.PersistentFlags().BoolP(KeyQuiet, "q", false, "suppress progress output")
-	_ = viper.BindPFlag(KeyQuiet, rootCmd.PersistentFlags().Lookup(KeyQuiet))
+	registerConfigFlags(rootCmd.PersistentFlags())
 
 	rootCmd.CompletionOptions.HiddenDefaultCmd = false
 
 	rootCmd.AddCommand(convertCmd)
 	rootCmd.AddCommand(versionCmd)
 	rootCmd.AddCommand(configCmd)
-}
-
-func initConfig() {
-	cfgFile, _ := rootCmd.Flags().GetString("config")
-
-	if cfgFile != "" {
-		viper.SetConfigFile(cfgFile)
-	} else {
-		viper.SetConfigName(ConfigFileName)
-		viper.SetConfigType(ConfigFileType)
-		viper.AddConfigPath(".")
-		viper.AddConfigPath(xdgConfigDir())
-	}
-
-	viper.SetEnvPrefix(EnvPrefix)
-	viper.AutomaticEnv()
-
-	// Ignore missing config file — it's optional.
-	_ = viper.ReadInConfig()
 }
 
 func xdgConfigDir() string {
@@ -92,7 +70,8 @@ func xdgConfigDir() string {
 }
 
 func quietMode() bool {
-	return viper.GetBool(KeyQuiet)
+	cfg, _, err := loadSettings()
+	return err == nil && cfg.Quiet
 }
 
 func infof(format string, args ...any) {

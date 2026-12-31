@@ -2,7 +2,7 @@
 
 A Markdown-to-PDF command line converter in Go. It renders Markdown with a custom typographic style (Tokyo Night theme, embedded Inter and JetBrains Mono fonts, syntax-highlighted code) to PDF, HTML or both.
 
-Module `github.com/ralvarezdev/m2p` (Go 1.26.3). Built with cobra, viper, goldmark + chroma, chromedp and go-pdf/fpdf.
+Module `github.com/ralvarezdev/m2p` (Go 1.26.3). Built with cobra, koanf, goldmark + chroma, chromedp and go-pdf/fpdf.
 
 ## Features
 

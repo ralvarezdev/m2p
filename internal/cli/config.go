@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
 var configCmd = &cobra.Command{
@@ -18,9 +17,10 @@ var configShowCmd = &cobra.Command{
 	Short: "Show resolved configuration and value sources",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, _ []string) error {
-		keys := []string{KeyPaper, KeyFormat, KeyEngine, KeyPageBreak, KeyNoFooter, KeyOpen, KeyQuiet}
-
-		cfgFile := viper.ConfigFileUsed()
+		cfg, cfgFile, err := loadSettings()
+		if err != nil {
+			return err
+		}
 		if cfgFile == "" {
 			cfgFile = "(none)"
 		}
@@ -28,10 +28,15 @@ var configShowCmd = &cobra.Command{
 		outputFmt, _ := cmd.Flags().GetString("output")
 
 		if outputFmt == "json" {
-			m := make(map[string]any, len(keys)+1)
-			m["config_file"] = cfgFile
-			for _, k := range keys {
-				m[k] = viper.Get(k)
+			m := map[string]any{
+				"config_file": cfgFile,
+				KeyFormat:     cfg.Format,
+				KeyPaper:      cfg.Paper,
+				KeyEngine:     cfg.Engine,
+				KeyNoFooter:   cfg.NoFooter,
+				KeyOpen:       cfg.Open,
+				KeyPageBreak:  cfg.PageBreak,
+				KeyQuiet:      cfg.Quiet,
 			}
 			enc := json.NewEncoder(cmd.OutOrStdout())
 			enc.SetIndent("", "  ")
@@ -39,9 +44,13 @@ var configShowCmd = &cobra.Command{
 		}
 
 		fmt.Fprintf(cmd.OutOrStdout(), "config file: %s\n\n", cfgFile)
-		for _, k := range keys {
-			fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", k, viper.Get(k))
-		}
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyPaper, cfg.Paper)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyFormat, cfg.Format)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyEngine, cfg.Engine)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyPageBreak, cfg.PageBreak)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyNoFooter, cfg.NoFooter)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyOpen, cfg.Open)
+		fmt.Fprintf(cmd.OutOrStdout(), "  %-12s = %v\n", KeyQuiet, cfg.Quiet)
 		return nil
 	},
 }

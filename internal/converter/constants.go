@@ -89,7 +89,7 @@ const (
 	LineWidthTitle LineWidth = 0.7 // Rule under the document title
 	LineWidthH2    LineWidth = 0.6 // Rule under H2 headings
 	LineWidthQuote LineWidth = 1.2 // Blockquote left border
-	LineWidthHair  LineWidth = 0.2 // Hairline pen reset after a coloured rule
+	LineWidthHair  LineWidth = 0.2 // Hairline pen reset after a colored rule
 )
 
 // LineHeight represents vertical line spacing in points.

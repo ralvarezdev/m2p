@@ -116,7 +116,6 @@ linters:
         - fmt.Fscan  # Deliberate: interactive CLI input
         - fmt.Sscanf  # Deliberate: parsing with fallback
         - encoding/json.Encoder.Encode  # Deliberate: best-effort JSON write
-        - viper.BindEnv  # Deliberate: config binding
 
     staticcheck:
       checks:

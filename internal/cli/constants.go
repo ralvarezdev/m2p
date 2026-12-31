@@ -1,6 +1,7 @@
 package cli
 
-// Viper config key names
+// Config keys: shared by the TOML file, the M2P_ environment variables (as
+// their lowercase suffix) and the flag names.
 const (
 	KeyFormat    = "format"
 	KeyPaper     = "paper"
