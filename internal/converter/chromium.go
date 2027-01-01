@@ -157,10 +157,12 @@ func renderWithChrome(
 	defer os.Remove(tmp.Name())
 
 	if _, err := tmp.Write(htmlBytes); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return fmt.Errorf("write temp file: %w", err)
 	}
-	tmp.Close()
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("close temp file: %w", err)
+	}
 
 	tmpURL := "file:///" + filepath.ToSlash(tmp.Name())
 

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"sync"
 
 	"github.com/spf13/pflag"
 
@@ -29,31 +28,19 @@ type settings struct {
 // <service>.toml and its path override is CONFIG_FILE_<service>.
 const configFileService = ConfigFileName
 
-var (
-	settingsOnce sync.Once
-	appCfg       *settings
-	appCfgFile   string
-	appCfgErr    error
-)
-
-// configFlagSets holds the flag sets carrying config keys; each command
-// registers its own in init, so the loader never names a command variable from
-// a package-level initializer (that would be an initialization cycle).
-var configFlagSets []*pflag.FlagSet
-
-func registerConfigFlags(fs *pflag.FlagSet) {
-	configFlagSets = append(configFlagSets, fs)
+func (a *app) registerConfigFlags(fs *pflag.FlagSet) {
+	a.configFlagSets = append(a.configFlagSets, fs)
 }
 
-// loadSettings resolves the configuration once per process and reports the
+// loadSettings resolves the configuration once per app instance and reports the
 // config file used ("" when none was loaded). A load failure — unreadable
 // file, malformed TOML, unknown key — is reported to every caller: it fails
 // the command instead of silently falling back to defaults.
-func loadSettings() (*settings, string, error) {
-	settingsOnce.Do(func() {
-		appCfg, appCfgFile, appCfgErr = resolveSettings(configFlagPath(), changedConfigFlags())
+func (a *app) loadSettings() (*settings, string, error) {
+	a.settingsOnce.Do(func() {
+		a.cfg, a.cfgFile, a.cfgErr = resolveSettings(a.configFlagPath(), a.changedConfigFlags())
 	})
-	return appCfg, appCfgFile, appCfgErr
+	return a.cfg, a.cfgFile, a.cfgErr
 }
 
 // resolveSettings loads the configuration from the file at cfgFile ("" to
@@ -121,8 +108,14 @@ func configSearchDirs() []string {
 }
 
 // configFlagPath returns the --config flag value ("" when not set).
-func configFlagPath() string {
-	path, _ := rootCmd.PersistentFlags().GetString("config")
+func (a *app) configFlagPath() string {
+	if a.rootCmd == nil {
+		return ""
+	}
+	path, err := a.rootCmd.PersistentFlags().GetString(flagConfig)
+	if err != nil {
+		return ""
+	}
 	return path
 }
 
@@ -157,10 +150,10 @@ func envSettings() map[string]string {
 // user actually set, so an untouched flag default can never shadow the config
 // file or the environment (BindPFlag semantics, which posflag reproduces
 // through pflag's Changed marks).
-func changedConfigFlags() *pflag.FlagSet {
+func (a *app) changedConfigFlags() *pflag.FlagSet {
 	bound := pflag.NewFlagSet("m2p-config", pflag.ContinueOnError)
 	seen := make(map[string]struct{})
-	for _, fs := range configFlagSets {
+	for _, fs := range a.configFlagSets {
 		fs.VisitAll(func(f *pflag.Flag) {
 			if !f.Changed || !isConfigKey(f.Name) {
 				return
@@ -171,7 +164,10 @@ func changedConfigFlags() *pflag.FlagSet {
 			seen[f.Name] = struct{}{}
 			switch f.Value.Type() {
 			case "bool":
-				value, _ := strconv.ParseBool(f.Value.String())
+				value, err := strconv.ParseBool(f.Value.String())
+				if err != nil {
+					return
+				}
 				bound.Bool(f.Name, value, "")
 			case "string":
 				bound.String(f.Name, f.Value.String(), "")
@@ -195,6 +191,7 @@ func isConfigKey(name string) bool {
 	}
 }
 
+// restoreEnv is used only inside defer to put the process env back as found.
 func restoreEnv(key, prev string, existed bool) {
 	if !existed {
 		_ = os.Unsetenv(key)

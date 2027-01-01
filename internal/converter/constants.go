@@ -55,6 +55,12 @@ const (
 	NativeMarginFooter  NativeMargin = 30 // Bottom margin when footer is shown
 )
 
+// Native PDF font family names.
+const (
+	fontHelvetica = "Helvetica"
+	fontCourier   = "Courier"
+)
+
 // TypographySize represents font sizes in points for document elements.
 type TypographySize int
 

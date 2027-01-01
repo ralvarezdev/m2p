@@ -1,7 +1,9 @@
 package converter
 
 import (
+	"maps"
 	"strings"
+	"sync"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
@@ -11,16 +13,25 @@ import (
 // highlightTheme is the chroma style used by both rendering engines.
 const highlightTheme = "tokyonight-dark"
 
-func init() {
-	// Register a custom Tokyo Night Dark style since chroma v2.2.0 does not
-	// bundle it. Token type names are constrained to what v2.2.0 exports.
-	//
-	// Key distinctions:
-	//   Variables (NameVariable*)  → neutral fg  #c0caf5
-	//   Types/classes (NameClass)  → cyan        #7dcfff
-	//   Functions (NameFunction)   → blue        #7aa2f7
-	//   Keywords                   → purple      #bb9af7
-	styles.Register(chroma.MustNewStyle("tokyonight-dark", chroma.StyleEntries{
+var highlightStyleOnce sync.Once
+
+// ensureHighlightStyle registers the custom Tokyo Night Dark style once.
+// chroma v2.2.0 does not bundle it, and token names stay within v2.2.0 exports.
+func ensureHighlightStyle() {
+	highlightStyleOnce.Do(registerHighlightStyle)
+}
+
+func registerHighlightStyle() {
+	entries := make(chroma.StyleEntries)
+	maps.Copy(entries, tokyoNightCoreEntries())
+	maps.Copy(entries, tokyoNightNameEntries())
+	maps.Copy(entries, tokyoNightLiteralEntries())
+	styles.Register(chroma.MustNewStyle(highlightTheme, entries))
+}
+
+// tokyoNightCoreEntries covers base text, comments, keywords, operators, and generics.
+func tokyoNightCoreEntries() chroma.StyleEntries {
+	return chroma.StyleEntries{
 		chroma.Background: tokyoNightFg + " bg:#1a1b2e",
 		chroma.Text:       tokyoNightFg,
 		chroma.Other:      tokyoNightFg,
@@ -42,7 +53,33 @@ func init() {
 		chroma.KeywordReserved:    tokyoNightPurple,
 		chroma.KeywordType:        ChromeFooterColorCyan, // primitive types (int, string…) — cyan
 
-		// Names
+		// Operators & punctuation
+		chroma.Operator:     "#89ddff",        // light cyan
+		chroma.OperatorWord: tokyoNightPurple, // word operators — purple
+		chroma.Punctuation:  tokyoNightFg,
+
+		// Generics (diffs, shell output…)
+		chroma.Generic:           tokyoNightFg,
+		chroma.GenericDeleted:    tokyoNightRed,
+		chroma.GenericEmph:       "italic",
+		chroma.GenericError:      tokyoNightRed,
+		chroma.GenericHeading:    tokyoNightBlue + " bold",
+		chroma.GenericInserted:   tokyoNightGreen + " bold",
+		chroma.GenericOutput:     tokyoNightComment,
+		chroma.GenericPrompt:     tokyoNightFg,
+		chroma.GenericStrong:     "bold",
+		chroma.GenericSubheading: tokyoNightBlue + " bold",
+		chroma.GenericTraceback:  tokyoNightFg,
+		chroma.GenericUnderline:  "underline",
+
+		chroma.Error: tokyoNightRed,
+	}
+}
+
+// tokyoNightNameEntries maps identifier token types:
+// variables → neutral fg, types/classes → cyan, functions → blue.
+func tokyoNightNameEntries() chroma.StyleEntries {
+	return chroma.StyleEntries{
 		chroma.Name:                 tokyoNightFg,
 		chroma.NameAttribute:        tokyoNightBlue,        // struct tags / HTML attrs — blue
 		chroma.NameBuiltin:          ChromeFooterColorCyan, // built-in functions — cyan
@@ -61,8 +98,12 @@ func init() {
 		chroma.NameVariableClass:    ChromeFooterColorCyan,
 		chroma.NameVariableGlobal:   tokyoNightFg,
 		chroma.NameVariableInstance: "#e0af68", // instance fields — warm yellow
+	}
+}
 
-		// Literals
+// tokyoNightLiteralEntries covers dates, strings (green), and numbers (orange).
+func tokyoNightLiteralEntries() chroma.StyleEntries {
+	return chroma.StyleEntries{
 		chroma.Literal:     tokyoNightFg,
 		chroma.LiteralDate: tokyoNightGreen,
 
@@ -88,33 +129,14 @@ func init() {
 		chroma.LiteralNumberInteger:     tokyoNightOrange,
 		chroma.LiteralNumberIntegerLong: tokyoNightOrange,
 		chroma.LiteralNumberOct:         tokyoNightOrange,
-
-		// Operators & punctuation
-		chroma.Operator:     "#89ddff",        // light cyan
-		chroma.OperatorWord: tokyoNightPurple, // word operators — purple
-		chroma.Punctuation:  tokyoNightFg,
-
-		// Generics (diffs, shell output…)
-		chroma.Generic:           tokyoNightFg,
-		chroma.GenericDeleted:    tokyoNightRed,
-		chroma.GenericEmph:       "italic",
-		chroma.GenericError:      tokyoNightRed,
-		chroma.GenericHeading:    tokyoNightBlue + " bold",
-		chroma.GenericInserted:   tokyoNightGreen + " bold",
-		chroma.GenericOutput:     tokyoNightComment,
-		chroma.GenericPrompt:     tokyoNightFg,
-		chroma.GenericStrong:     "bold",
-		chroma.GenericSubheading: tokyoNightBlue + " bold",
-		chroma.GenericTraceback:  tokyoNightFg,
-		chroma.GenericUnderline:  "underline",
-
-		chroma.Error: tokyoNightRed,
-	}))
+	}
 }
 
 // tokenize returns the chroma token stream for the given language and source.
 // Falls back to plain-text when the language is unknown.
 func tokenize(lang, src string) ([]chroma.Token, error) {
+	ensureHighlightStyle()
+
 	var lexer chroma.Lexer
 	if lang != "" {
 		lexer = lexers.Get(strings.ToLower(lang))
@@ -127,7 +149,10 @@ func tokenize(lang, src string) ([]chroma.Token, error) {
 	}
 	lexer = chroma.Coalesce(lexer)
 
-	iter, _ := lexer.Tokenise(nil, src)
+	iter, err := lexer.Tokenise(nil, src)
+	if err != nil {
+		return nil, err
+	}
 	if iter != nil {
 		return iter.Tokens(), nil
 	}
@@ -137,6 +162,7 @@ func tokenize(lang, src string) ([]chroma.Token, error) {
 // tokenRGB returns the foreground RGB for a chroma token type using highlightTheme.
 // Falls back to plain code foreground (#c0caf5) when the token has no assigned color.
 func tokenRGB(t chroma.TokenType) (r, g, b uint8) {
+	ensureHighlightStyle()
 	style := styles.Get(highlightTheme)
 	if style == nil {
 		return uint8(HighlightColorR), uint8(HighlightColorG), uint8(HighlightColorB)

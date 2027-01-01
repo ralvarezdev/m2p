@@ -12,6 +12,12 @@ const (
 	KeyQuiet     = "quiet"
 )
 
+// Flag names not shared with the TOML config file.
+const (
+	flagConfig = "config"
+	flagOutput = "output"
+)
+
 // EnvPrefix is the environment variable prefix
 const EnvPrefix = "M2P"
 

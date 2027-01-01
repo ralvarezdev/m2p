@@ -3,6 +3,7 @@ package converter
 import (
 	"bytes"
 	"regexp"
+	"sync"
 
 	chromahtml "github.com/alecthomas/chroma/v2/formatters/html"
 	"github.com/yuin/goldmark"
@@ -12,25 +13,36 @@ import (
 	"github.com/yuin/goldmark/renderer/html"
 )
 
-var md = goldmark.New(
-	goldmark.WithExtensions(
-		extension.GFM,
-		extension.Table,
-		highlighting.NewHighlighting(
-			highlighting.WithStyle(highlightTheme),
-			highlighting.WithFormatOptions(
-				chromahtml.WithLineNumbers(false),
-			),
-		),
-	),
-	goldmark.WithParserOptions(
-		parser.WithAutoHeadingID(),
-	),
-	goldmark.WithRendererOptions(
-		html.WithXHTML(),
-		html.WithUnsafe(),
-	),
+var (
+	mdOnce sync.Once
+	md     goldmark.Markdown
 )
+
+func getMarkdown() goldmark.Markdown {
+	mdOnce.Do(func() {
+		ensureHighlightStyle()
+		md = goldmark.New(
+			goldmark.WithExtensions(
+				extension.GFM,
+				extension.Table,
+				highlighting.NewHighlighting(
+					highlighting.WithStyle(highlightTheme),
+					highlighting.WithFormatOptions(
+						chromahtml.WithLineNumbers(false),
+					),
+				),
+			),
+			goldmark.WithParserOptions(
+				parser.WithAutoHeadingID(),
+			),
+			goldmark.WithRendererOptions(
+				html.WithXHTML(),
+				html.WithUnsafe(),
+			),
+		)
+	})
+	return md
+}
 
 var h1RE = regexp.MustCompile(`(?m)^#\s+(.+)$`)
 
@@ -42,7 +54,7 @@ func ParseMarkdown(src []byte) (fragment []byte, title string, err error) {
 	}
 
 	var buf bytes.Buffer
-	if err := md.Convert(src, &buf); err != nil {
+	if err := getMarkdown().Convert(src, &buf); err != nil {
 		return nil, "", err
 	}
 	return buf.Bytes(), title, nil

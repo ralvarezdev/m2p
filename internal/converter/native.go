@@ -120,7 +120,7 @@ var (
 func (w *nativeWriter) setColor(c rgbColor) { w.pdf.SetTextColor(c.r, c.g, c.b) }
 
 func (w *nativeWriter) initFonts() {
-	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
+	w.pdf.SetFont(fontHelvetica, "", float64(TypoBody))
 	w.setColor(nColFG)
 }
 
@@ -138,12 +138,16 @@ func (w *nativeWriter) walk(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		}
 	case *ast.FencedCodeBlock:
 		if entering {
-			w.renderCodeBlock(node)
+			if err := w.renderCodeBlock(node); err != nil {
+				return ast.WalkStop, err
+			}
 			return ast.WalkSkipChildren, nil
 		}
 	case *ast.CodeBlock:
 		if entering {
-			w.renderCodeBlock(node)
+			if err := w.renderCodeBlock(node); err != nil {
+				return ast.WalkStop, err
+			}
 			return ast.WalkSkipChildren, nil
 		}
 	case *ast.Blockquote:
@@ -183,7 +187,7 @@ func (w *nativeWriter) walk(n ast.Node, entering bool) (ast.WalkStatus, error) {
 }
 
 func (w *nativeWriter) drawTitle(title string) {
-	w.pdf.SetFont("Helvetica", "B", float64(TypoH1))
+	w.pdf.SetFont(fontHelvetica, "B", float64(TypoH1))
 	w.setColor(nColFG)
 	w.pdf.MultiCell(0, 10, title, "", "L", false)
 
@@ -213,7 +217,7 @@ func (w *nativeWriter) renderHeading(node *ast.Heading) {
 	switch node.Level {
 	case 1:
 		w.pdf.Ln(6)
-		w.pdf.SetFont("Helvetica", "B", float64(TypoH2))
+		w.pdf.SetFont(fontHelvetica, "B", float64(TypoH2))
 		w.setColor(nColFG)
 		w.pdf.MultiCell(0, 9, content, "", "L", false)
 		y := w.pdf.GetY()
@@ -226,30 +230,30 @@ func (w *nativeWriter) renderHeading(node *ast.Heading) {
 
 	case 2:
 		w.pdf.Ln(8)
-		w.pdf.SetFont("Courier", "", 9)
+		w.pdf.SetFont(fontCourier, "", 9)
 		w.setColor(nColAccent2)
 		w.pdf.CellFormat(5, 7, "§", "", 0, "L", false, 0, "")
-		w.pdf.SetFont("Helvetica", "B", float64(TypoH3))
+		w.pdf.SetFont(fontHelvetica, "B", float64(TypoH3))
 		w.setColor(nColFG)
 		w.pdf.MultiCell(0, 7, content, "", "L", false)
 		w.pdf.Ln(2)
 
 	case 3:
 		w.pdf.Ln(6)
-		w.pdf.SetFont("Courier", "B", float64(TypoCode))
+		w.pdf.SetFont(fontCourier, "B", float64(TypoCode))
 		w.setColor(nColMuted)
 		w.pdf.MultiCell(0, 6, strings.ToUpper(content), "", "L", false)
 		w.pdf.Ln(2)
 
 	default:
 		w.pdf.Ln(4)
-		w.pdf.SetFont("Helvetica", "B", float64(TypoBody))
+		w.pdf.SetFont(fontHelvetica, "B", float64(TypoBody))
 		w.setColor(nColFG)
 		w.pdf.MultiCell(0, 6, content, "", "L", false)
 		w.pdf.Ln(1)
 	}
 
-	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
+	w.pdf.SetFont(fontHelvetica, "", float64(TypoBody))
 	w.setColor(nColFG)
 }
 
@@ -261,13 +265,13 @@ func (w *nativeWriter) renderParagraph(node *ast.Paragraph) {
 	runs := w.buildRuns(node, false, false, false)
 	textContent := runsToString(runs)
 
-	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
+	w.pdf.SetFont(fontHelvetica, "", float64(TypoBody))
 	w.setColor(nColFG)
 	w.pdf.MultiCell(lineW, float64(BodyLineHeight), textContent, "", "L", false)
 	w.pdf.Ln(3)
 }
 
-func (w *nativeWriter) renderCodeBlock(node ast.Node) {
+func (w *nativeWriter) renderCodeBlock(node ast.Node) error {
 	// Detect language from fenced code block info string.
 	lang := ""
 	if fb, ok := node.(*ast.FencedCodeBlock); ok {
@@ -278,14 +282,17 @@ func (w *nativeWriter) renderCodeBlock(node ast.Node) {
 
 	// Collect raw source lines.
 	var rawLines []string
-	for i := 0; i < node.Lines().Len(); i++ {
+	for i := range node.Lines().Len() {
 		seg := node.Lines().At(i)
 		rawLines = append(rawLines, strings.TrimRight(string(seg.Value(w.src)), "\n"))
 	}
 	content := strings.Join(rawLines, "\n")
 
 	// Tokenize with chroma.
-	tokens, _ := tokenize(lang, content)
+	tokens, err := tokenize(lang, content)
+	if err != nil {
+		return fmt.Errorf("tokenize code block: %w", err)
+	}
 	tokenLines := splitTokensByLine(tokens)
 	if len(tokenLines) == 0 {
 		tokenLines = [][]chroma.Token{{}}
@@ -306,13 +313,13 @@ func (w *nativeWriter) renderCodeBlock(node ast.Node) {
 	w.pdf.Rect(startX, startY, boxW, boxH, "F")
 
 	// Decorative ● ● ●
-	w.pdf.SetFont("Courier", "", 6)
+	w.pdf.SetFont(fontCourier, "", 6)
 	w.pdf.SetTextColor(nColCodeDot.r, nColCodeDot.g, nColCodeDot.b)
 	w.pdf.SetXY(startX+boxW-float64(CodeBlockMarginR), startY+float64(CodeBlockMarginT))
 	w.pdf.CellFormat(float64(CodeBlockHeaderW), float64(CodeBlockHeaderH), "● ● ●", "", 0, "R", false, 0, "")
 
 	// Render token by token, line by line.
-	w.pdf.SetFont("Courier", "", 9)
+	w.pdf.SetFont(fontCourier, "", 9)
 	for li, line := range tokenLines {
 		curX := startX + 5
 		curY := startY + 5 + float64(li)*lineH
@@ -328,8 +335,9 @@ func (w *nativeWriter) renderCodeBlock(node ast.Node) {
 
 	w.pdf.SetXY(lm, startY+boxH)
 	w.pdf.Ln(5)
-	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
+	w.pdf.SetFont(fontHelvetica, "", float64(TypoBody))
 	w.setColor(nColFG)
+	return nil
 }
 
 func (w *nativeWriter) renderBlockquote(node *ast.Blockquote) {
@@ -346,7 +354,7 @@ func (w *nativeWriter) renderBlockquote(node *ast.Blockquote) {
 	pw, _ := w.pdf.GetPageSize()
 	boxW := pw - lm - rm
 
-	w.pdf.SetFont("Helvetica", "I", float64(TypoCode))
+	w.pdf.SetFont(fontHelvetica, "I", float64(TypoCode))
 	splitLines := w.pdf.SplitLines([]byte(content), boxW-float64(CodeBlockPaddingX))
 	boxH := float64(len(splitLines))*float64(BodyLineHeight) + float64(CodeBlockPaddingY)
 
@@ -366,7 +374,7 @@ func (w *nativeWriter) renderBlockquote(node *ast.Blockquote) {
 
 	w.pdf.SetXY(lm, y+boxH)
 	w.pdf.Ln(4)
-	w.pdf.SetFont("Helvetica", "", float64(TypoBody))
+	w.pdf.SetFont(fontHelvetica, "", float64(TypoBody))
 	w.setColor(nColFG)
 }
 
@@ -387,7 +395,7 @@ func (w *nativeWriter) renderListItem(node *ast.ListItem) {
 	pw, _ := w.pdf.GetPageSize()
 	bulletW := 6.0
 
-	w.pdf.SetFont("Helvetica", "", 11)
+	w.pdf.SetFont(fontHelvetica, "", 11)
 	w.setColor(nColFaint)
 	w.pdf.SetX(lm + indent)
 	w.pdf.CellFormat(bulletW, 6, bullet, "", 0, "R", false, 0, "")
@@ -451,14 +459,14 @@ func (w *nativeWriter) renderTable(node *east.Table) {
 
 	for _, r := range rows {
 		if r.isHeader {
-			w.pdf.SetFont("Courier", "B", 8)
+			w.pdf.SetFont(fontCourier, "B", 8)
 			w.setColor(nColFaint)
 			w.pdf.SetDrawColor(nColBorder.r, nColBorder.g, nColBorder.b)
 			for _, cell := range r.cells {
 				w.pdf.CellFormat(colW, 7, strings.ToUpper(cell), "B", 0, "L", false, 0, "")
 			}
 		} else {
-			w.pdf.SetFont("Helvetica", "", 10)
+			w.pdf.SetFont(fontHelvetica, "", 10)
 			w.setColor(nColFG)
 			w.pdf.SetDrawColor(nColBorder.r, nColBorder.g, nColBorder.b)
 			for _, cell := range r.cells {
@@ -470,7 +478,7 @@ func (w *nativeWriter) renderTable(node *east.Table) {
 
 	w.pdf.SetDrawColor(0, 0, 0)
 	w.pdf.Ln(4)
-	w.pdf.SetFont("Helvetica", "", 11)
+	w.pdf.SetFont(fontHelvetica, "", 11)
 	w.setColor(nColFG)
 }
 
@@ -495,7 +503,7 @@ func (w *nativeWriter) drawFooter(date string) {
 	w.pdf.Line(lm, y-2, pw-rm, y-2)
 	w.pdf.SetDrawColor(0, 0, 0)
 
-	w.pdf.SetFont("Courier", "", 8)
+	w.pdf.SetFont(fontCourier, "", 8)
 	w.setColor(nColFaint)
 	w.pdf.SetXY(lm, y)
 	w.pdf.CellFormat(0, 5, "0xRA · m2p", "", 0, "L", false, 0, "")
@@ -503,7 +511,7 @@ func (w *nativeWriter) drawFooter(date string) {
 	w.pdf.CellFormat(pw-lm-rm, 5, date, "", 0, "R", false, 0, "")
 
 	// Restore body font so content on the next page starts correctly.
-	w.pdf.SetFont("Helvetica", "", 11)
+	w.pdf.SetFont(fontHelvetica, "", 11)
 	w.setColor(nColFG)
 }
 
