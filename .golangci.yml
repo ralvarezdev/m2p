@@ -10,7 +10,7 @@ run:
   concurrency: 0 # Auto-detect CPU cores
   tests: true
   modules-download-mode: readonly
-  go: "1.26.3" # Match your project's Go version
+  go: "1.27.4" # Match your project's Go version
   relative-path-mode: gomod
 
 output:

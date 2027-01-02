@@ -12,7 +12,7 @@ const DateFormat = "2006-01-02"
 
 // File permission constants
 const (
-	DirPerm  = 0o755
+	DirPerm  = 0o750
 	FilePerm = 0o644
 )
 
